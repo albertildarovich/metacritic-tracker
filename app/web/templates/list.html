@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Игры <span class="muted">({{ total }})</span></h1>
+
+<form class="filters" method="get" action="/">
+  <input type="search" name="q" value="{{ q }}" placeholder="Поиск по названию…" style="min-width:240px">
+  <select name="platform">
+    <option value="">Все платформы</option>
+    {% for p in platforms %}
+    <option value="{{ p }}" {{ 'selected' if p == platform }}>{{ p }}</option>
+    {% endfor %}
+  </select>
+  <select name="sort">
+    <option value="metascore" {{ 'selected' if sort == 'metascore' }}>По Metascore</option>
+    <option value="userscore" {{ 'selected' if sort == 'userscore' }}>По Userscore</option>
+    <option value="title" {{ 'selected' if sort == 'title' }}>По названию</option>
+    <option value="updated" {{ 'selected' if sort == 'updated' }}>По дате обновления</option>
+  </select>
+  <select name="order">
+    <option value="desc" {{ 'selected' if order == 'desc' }}>По убыванию</option>
+    <option value="asc" {{ 'selected' if order == 'asc' }}>По возрастанию</option>
+  </select>
+  <button type="submit">Применить</button>
+</form>
+
+{% if not games %}
+<p class="muted">Игр пока нет. Запустите обход на странице <a href="/status">мониторинга</a>.</p>
+{% endif %}
+
+<div class="grid">
+  {% for game in games %}
+  <div class="card">
+    {% if game.image_url %}<img src="{{ game.image_url }}" alt="{{ game.title }}" loading="lazy">{% endif %}
+    <div class="body">
+      <div class="title"><a href="/games/{{ game.id }}">{{ game.title }}</a></div>
+      <div class="muted" style="font-size:13px">
+        {{ game.developer or '' }}{% if game.release_date %} · {{ game.release_date }}{% endif %}
+      </div>
+      <div>
+        {% for ps in game.platform_scores[:4] %}<span class="pill">{{ ps.platform }}</span>{% endfor %}
+        {% if game.platform_scores|length > 4 %}<span class="pill">+{{ game.platform_scores|length - 4 }}</span>{% endif %}
+      </div>
+      <div class="scores">
+        {% if game.metascore is not none %}
+        <span class="badge {{ 'green' if game.metascore >= 75 else 'yellow' if game.metascore >= 50 else 'red' }}">{{ game.metascore }}</span>
+        {% else %}<span class="badge gray">tbd</span>{% endif %}
+        {% if game.userscore is not none %}<span class="badge user">{{ '%.1f' % game.userscore }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if pages > 1 %}
+<div class="pagination">
+  {% for p in range(1, pages + 1) %}
+    {% if p == page %}<span class="current">{{ p }}</span>
+    {% elif p == 1 or p == pages or (p - page)|abs <= 2 %}
+    <a href="/?q={{ q }}&platform={{ platform }}&sort={{ sort }}&order={{ order }}&page={{ p }}">{{ p }}</a>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

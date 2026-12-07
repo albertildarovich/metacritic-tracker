@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Мониторинг — Metacritic Tracker{% endblock %}
+{% block content %}
+<h1>Мониторинг сервиса</h1>
+{% if request.query_params.get('already_running') %}
+<div class="flash">Обход уже выполняется — дождитесь завершения.</div>
+{% endif %}
+{% include "partials/status_content.html" %}
+{% endblock %}

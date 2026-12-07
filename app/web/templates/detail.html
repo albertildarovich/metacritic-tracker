@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ game.title }} — Metacritic Tracker{% endblock %}
+{% block content %}
+<div style="display:grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap:24px; align-items:start;">
+  <div>
+    <h1 style="margin-top:0">{{ game.title }}</h1>
+    {% if game.image_url %}
+    <img src="{{ game.image_url }}" alt="{{ game.title }}" style="width:100%; border-radius:10px; margin-bottom:16px">
+    {% endif %}
+
+    <div class="panel">
+      <h2 style="margin-top:0">Описание</h2>
+      <p>{{ game.description or 'Описание отсутствует.' }}</p>
+      <p class="muted">
+        {% if game.developer %}Разработчик: <b>{{ game.developer }}</b> · {% endif %}
+        {% if game.publisher %}Издатель: <b>{{ game.publisher }}</b> · {% endif %}
+        {% if game.release_date %}Релиз: <b>{{ game.release_date }}</b>{% endif %}
+      </p>
+      {% if game.genres %}
+      <div>{% for g in game.genre_list() %}<span class="pill">{{ g }}</span>{% endfor %}</div>
+      {% endif %}
+      <p style="margin-bottom:0">
+        <a href="{{ game.url }}" target="_blank" rel="noopener">Страница на Metacritic ↗</a>
+        {% if game.video_url %} · <a href="{{ game.video_url }}" target="_blank" rel="noopener">Видео ↗</a>{% endif %}
+      </p>
+    </div>
+
+    <h2>Резюме отзывов критиков</h2>
+    <div class="panel">
+      {% if game.critic_summary %}{{ game.critic_summary | md }}
+      {% else %}<span class="muted">Резюме ещё не сформировано (нужен OpenRouter API-ключ или отзывы).</span>{% endif %}
+    </div>
+
+    <h2>Резюме отзывов игроков</h2>
+    <div class="panel">
+      {% if game.user_summary %}{{ game.user_summary | md }}
+      {% else %}<span class="muted">Резюме ещё не сформировано.</span>{% endif %}
+    </div>
+
+    {% if game.letsplay_url or game.letsplay_summary %}
+    <h2>Летсплей</h2>
+    <div class="panel">
+      {% if game.letsplay_url %}<p><a href="{{ game.letsplay_url }}" target="_blank" rel="noopener">Самый популярный летсплей на YouTube ↗</a></p>{% endif %}
+      {% if game.letsplay_summary %}{{ game.letsplay_summary | md }}
+      {% else %}<span class="muted">Заключение не сформировано (нет субтитров или API-ключа).</span>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2 style="margin-top:0">Оценки</h2>
+      <div class="scores" style="margin-bottom:12px">
+        {% if game.metascore is not none %}
+        <span class="badge {{ 'green' if game.metascore >= 75 else 'yellow' if game.metascore >= 50 else 'red' }}">{{ game.metascore }}</span> <span class="muted" style="font-size:13px">Metascore</span>
+        {% endif %}
+        {% if game.userscore is not none %}
+        <span class="badge user">{{ '%.1f' % game.userscore }}</span> <span class="muted" style="font-size:13px">Userscore</span>
+        {% endif %}
+      </div>
+      <table>
+        <tr><th>Платформа</th><th>Metascore</th></tr>
+        {% for ps in game.platform_scores %}
+        <tr>
+          <td>{{ ps.platform }}</td>
+          <td>{% if ps.metascore is not none %}<span class="badge {{ 'green' if ps.metascore >= 75 else 'yellow' if ps.metascore >= 50 else 'red' }}">{{ ps.metascore }}</span>{% else %}<span class="muted">tbd</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      <p class="muted" style="font-size:12px">Обновлено: {{ game.updated_at.strftime('%d.%m.%Y %H:%M') if game.updated_at }}</p>
+    </div>
+
+    <div class="panel" style="margin-top:20px">
+      <h2 style="margin-top:0">Похожие игры</h2>
+      {% if similar %}
+        {% for s in similar %}
+        <div style="display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid #2a2e3d">
+          {% if s.image_url %}<img src="{{ s.image_url }}" style="width:56px; height:42px; object-fit:cover; border-radius:6px" loading="lazy">{% endif %}
+          <div>
+            <a href="/games/{{ s.id }}">{{ s.title }}</a><br>
+            {% if s.metascore is not none %}<span class="badge {{ 'green' if s.metascore >= 75 else 'yellow' if s.metascore >= 50 else 'red' }}" style="min-width:28px; font-size:12px">{{ s.metascore }}</span>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <span class="muted">Похожих игр пока нет — база слишком мала.</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

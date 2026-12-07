@@ -1,0 +1,63 @@
+<div id="status-content"
+     {% if running %}hx-get="/status/partial{% if token %}?token={{ token }}{% endif %}" hx-trigger="every 4s" hx-swap="outerHTML"{% endif %}>
+
+  <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:20px">
+    <div class="panel" style="flex:1; min-width:200px">
+      <div class="muted" style="font-size:13px">Игр в базе</div>
+      <div style="font-size:32px; font-weight:700">{{ games_total }}</div>
+    </div>
+    <div class="panel" style="flex:1; min-width:200px">
+      <div class="muted" style="font-size:13px">Текущий статус</div>
+      <div style="font-size:20px; font-weight:700" class="{{ 'status-run' if running else 'status-ok' }}">
+        {% if running %}Выполняется обход #{{ running.id }}{% else %}Свободен{% endif %}
+      </div>
+      {% if running %}
+      <div class="muted" style="font-size:13px; margin-top:6px">
+        Этап: {{ running.stage }}{% if running.current_game %} · {{ running.current_game }}{% endif %}<br>
+        Найдено: {{ running.games_found }} · Создано: {{ running.games_created }} · Обновлено: {{ running.games_updated }}
+      </div>
+      {% endif %}
+    </div>
+    <div class="panel" style="flex:1; min-width:200px">
+      <div class="muted" style="font-size:13px">Следующий плановый обход</div>
+      <div style="font-size:18px; font-weight:700">{{ next_run.strftime('%H:%M %d.%m') if next_run else '—' }}</div>
+    </div>
+    <div class="panel" style="display:flex; align-items:center">
+      <form method="post" action="/admin/run{% if token %}?token={{ token }}{% endif %}">
+        <button type="submit" {{ 'disabled' if running }}>▶ Запустить обход сейчас</button>
+      </form>
+    </div>
+  </div>
+
+  {% if running and running.log %}
+  <div class="panel" style="margin-bottom:20px">
+    <b>Журнал текущего обхода</b>
+    <div class="log" style="margin-top:8px">
+      {% for entry in running.log %}<div>[{{ entry.ts }}] {{ entry.msg }}</div>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="panel">
+    <b>История запусков</b>
+    <table style="margin-top:10px">
+      <tr><th>#</th><th>Начало</th><th>Конец</th><th>Триггер</th><th>Статус</th><th>Источник</th><th>Найдено</th><th>Создано</th><th>Обновлено</th><th>Ошибка</th></tr>
+      {% for run in runs %}
+      <tr>
+        <td>{{ run.id }}</td>
+        <td>{{ run.started_at.strftime('%d.%m %H:%M:%S') if run.started_at }}</td>
+        <td>{{ run.finished_at.strftime('%H:%M:%S') if run.finished_at else '—' }}</td>
+        <td>{{ 'вручную' if run.trigger == 'manual' else 'план' }}</td>
+        <td class="{{ 'status-run' if run.status == 'running' else 'status-ok' if run.status == 'success' else 'status-fail' }}">
+          {{ {'running': 'выполняется', 'success': 'успех', 'failed': 'ошибка', 'interrupted': 'прерван'}.get(run.status, run.status) }}
+        </td>
+        <td>{{ run.source or '—' }}</td>
+        <td>{{ run.games_found }}</td>
+        <td>{{ run.games_created }}</td>
+        <td>{{ run.games_updated }}</td>
+        <td class="muted" style="font-size:12px; max-width:220px">{{ (run.error or '')[:120] }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
